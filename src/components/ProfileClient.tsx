@@ -304,6 +304,7 @@ export function ProfileClient({ session }: ProfileClientProps) {
           aria-labelledby="edit-profile-title"
         >
           <form
+            noValidate
             onSubmit={handleSaveProfile}
             className="anim-enter w-full max-w-[380px] bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] shadow-xl p-5 space-y-3.5 max-h-[88dvh] overflow-y-auto"
           >
@@ -352,7 +353,8 @@ export function ProfileClient({ session }: ProfileClientProps) {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+                placeholder="Nama lengkap mahasiswa"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
               />
             </div>
 
@@ -368,7 +370,8 @@ export function ProfileClient({ session }: ProfileClientProps) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+                placeholder="nama@student.gunadarma.ac.id"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
               />
             </div>
 

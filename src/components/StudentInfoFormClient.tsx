@@ -186,7 +186,7 @@ export function StudentInfoFormClient({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="anim-enter px-4 pt-3 pb-24 space-y-4">
+    <form noValidate onSubmit={handleSubmit} className="anim-enter px-4 pt-3 pb-24 space-y-4">
       <div className="bg-[var(--color-primary-soft)] rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-semibold text-[var(--color-text-main)] tabular-nums">
         <Calendar className="w-4 h-4 text-[var(--color-primary)] shrink-0" />
         <span className="truncate">

@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { registerAction } from "@/app/actions";
+import { registerSchema } from "@/lib/schemas";
 import { saveStudentProfile } from "@/lib/student-profile";
+
+type RegisterFields = "fullName" | "studentNpm" | "email" | "password";
+type FieldErrors = Partial<Record<RegisterFields, string>>;
 
 export function RegisterFormClient() {
   const router = useRouter();
@@ -14,13 +18,43 @@ export function RegisterFormClient() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [touched, setTouched] = useState<Partial<Record<RegisterFields, boolean>>>(
+    {}
+  );
+  const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validation = useMemo(() => {
+    const parsed = registerSchema.safeParse({
+      fullName,
+      studentNpm,
+      email,
+      password,
+    });
+    if (parsed.success) {
+      return { valid: true as const, errors: {} as FieldErrors };
+    }
+    const fieldErrors: FieldErrors = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as RegisterFields | undefined;
+      if (key && !fieldErrors[key]) {
+        fieldErrors[key] = issue.message;
+      }
+    }
+    return { valid: false as const, errors: fieldErrors };
+  }, [fullName, studentNpm, email, password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
-    setError("");
+    setTouched({
+      fullName: true,
+      studentNpm: true,
+      email: true,
+      password: true,
+    });
+    if (!validation.valid || isSubmitting) return;
+
+    setServerError("");
     setIsSubmitting(true);
 
     const res = await registerAction({
@@ -31,7 +65,7 @@ export function RegisterFormClient() {
     });
 
     if (!res.ok) {
-      setError(res.error);
+      setServerError(res.error);
       setIsSubmitting(false);
       return;
     }
@@ -61,15 +95,16 @@ export function RegisterFormClient() {
       </div>
 
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] shadow-[0_4px_16px_rgba(15,23,42,0.06)] p-5 space-y-4"
       >
-        {error ? (
+        {serverError ? (
           <div
             role="alert"
             className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-[13px] text-rose-700 font-medium"
           >
-            {error}
+            {serverError}
           </div>
         ) : null}
 
@@ -84,10 +119,19 @@ export function RegisterFormClient() {
             id="reg-name"
             type="text"
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              setTouched((p) => ({ ...p, fullName: true }));
+            }}
+            onBlur={() => setTouched((p) => ({ ...p, fullName: true }))}
             placeholder="Nama lengkap mahasiswa"
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
           />
+          {touched.fullName && validation.errors.fullName ? (
+            <p className="text-[12px] font-medium text-rose-600">
+              {validation.errors.fullName}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
@@ -103,13 +147,23 @@ export function RegisterFormClient() {
             inputMode="numeric"
             maxLength={15}
             value={studentNpm}
-            onChange={(e) => setStudentNpm(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => {
+              setStudentNpm(e.target.value.replace(/\D/g, ""));
+              setTouched((p) => ({ ...p, studentNpm: true }));
+            }}
+            onBlur={() => setTouched((p) => ({ ...p, studentNpm: true }))}
             placeholder="8–15 digit NPM aktif"
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] tabular-nums text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
           />
-          <p className="text-[12px] text-[var(--color-text-muted)]">
-            Gunakan 8 digit NPM aktif
-          </p>
+          {touched.studentNpm && validation.errors.studentNpm ? (
+            <p className="text-[12px] font-medium text-rose-600">
+              {validation.errors.studentNpm}
+            </p>
+          ) : (
+            <p className="text-[12px] text-[var(--color-text-muted)]">
+              Gunakan 8 digit NPM aktif
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -123,10 +177,19 @@ export function RegisterFormClient() {
             id="reg-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setTouched((p) => ({ ...p, email: true }));
+            }}
+            onBlur={() => setTouched((p) => ({ ...p, email: true }))}
             placeholder="nama@student.gunadarma.ac.id"
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
           />
+          {touched.email && validation.errors.email ? (
+            <p className="text-[12px] font-medium text-rose-600">
+              {validation.errors.email}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
@@ -141,7 +204,11 @@ export function RegisterFormClient() {
               id="reg-password"
               type={showPassword ? "text" : "password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setTouched((p) => ({ ...p, password: true }));
+              }}
+              onBlur={() => setTouched((p) => ({ ...p, password: true }))}
               placeholder="Minimal 8 karakter"
               className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded-xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-[15px] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
             />
@@ -158,6 +225,11 @@ export function RegisterFormClient() {
               )}
             </button>
           </div>
+          {touched.password && validation.errors.password ? (
+            <p className="text-[12px] font-medium text-rose-600">
+              {validation.errors.password}
+            </p>
+          ) : null}
         </div>
 
         <button

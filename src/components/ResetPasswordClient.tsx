@@ -52,6 +52,7 @@ export function ResetPasswordClient({ email }: ResetPasswordClientProps) {
       </div>
 
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] shadow-[0_4px_16px_rgba(15,23,42,0.06)] p-5 space-y-4"
       >

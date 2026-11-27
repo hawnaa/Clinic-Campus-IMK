@@ -21,7 +21,7 @@ export const registerSchema = z.object({
   email: z
     .string()
     .trim()
-    .email("Masukkan format email mahasiswa yang valid"),
+    .email("Masukkan email mahasiswa yang valid"),
   password: z
     .string()
     .min(8, "Password minimal 8 karakter"),

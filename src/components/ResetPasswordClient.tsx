@@ -8,9 +8,10 @@ import { resetPasswordAction } from "@/app/actions";
 
 interface ResetPasswordClientProps {
   email: string;
+  token?: string;
 }
 
-export function ResetPasswordClient({ email }: ResetPasswordClientProps) {
+export function ResetPasswordClient({ email, token }: ResetPasswordClientProps) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -27,6 +28,7 @@ export function ResetPasswordClient({ email }: ResetPasswordClientProps) {
 
     const res = await resetPasswordAction({
       email,
+      token,
       password,
       confirmPassword,
     });

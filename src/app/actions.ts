@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -11,6 +12,14 @@ import {
   type StudentSession,
   verifyPassword,
 } from "@/lib/auth";
+import { formatShortDate } from "@/lib/clinic-utils";
+import {
+  createResetToken,
+  isSmtpConfigured,
+  sendBookingConfirmationEmail,
+  sendPasswordResetEmail,
+  verifyResetToken,
+} from "@/lib/mailer";
 import {
   clinicMessageSchema,
   editProfileSchema,
@@ -141,12 +150,15 @@ export async function registerAction(input: {
 
 export async function forgotPasswordAction(input: {
   email: string;
-}): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; email: string; mode: "smtp" | "demo" }
+  | { ok: false; error: string }
+> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Email tidak valid.",
+      error: parsed.error.issues[0]?.message ?? "Masukkan email mahasiswa yang valid",
     };
   }
 
@@ -155,7 +167,7 @@ export async function forgotPasswordAction(input: {
 
   const { data: account } = await supabase
     .from("student_accounts")
-    .select("id, email")
+    .select("id, email, full_name")
     .ilike("email", normalizedEmail)
     .maybeSingle();
 
@@ -166,11 +178,41 @@ export async function forgotPasswordAction(input: {
     };
   }
 
-  return { ok: true, email: account.email };
+  if (isSmtpConfigured()) {
+    try {
+      const reqHeaders = await headers();
+      const proto = reqHeaders.get("x-forwarded-proto") ?? "https";
+      const host =
+        reqHeaders.get("x-forwarded-host") ??
+        reqHeaders.get("host") ??
+        "clinic-campus-imk.vercel.app";
+      const token = createResetToken(account.email);
+      const resetUrl = `${proto}://${host}/reset-password?email=${encodeURIComponent(
+        account.email
+      )}&token=${encodeURIComponent(token)}`;
+
+      await sendPasswordResetEmail({
+        to: account.email,
+        fullName: account.full_name,
+        resetUrl,
+      });
+
+      return { ok: true, email: account.email, mode: "smtp" };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Gagal mengirim email reset password. Periksa konfigurasi SMTP_USER dan SMTP_PASS.",
+      };
+    }
+  }
+
+  return { ok: true, email: account.email, mode: "demo" };
 }
 
 export async function resetPasswordAction(input: {
   email: string;
+  token?: string;
   password: string;
   confirmPassword: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -189,6 +231,16 @@ export async function resetPasswordAction(input: {
   const normalizedEmail = input.email.trim().toLowerCase();
   if (!normalizedEmail) {
     return { ok: false, error: "Sesi reset password tidak valid." };
+  }
+
+  if (isSmtpConfigured()) {
+    if (!input.token || !verifyResetToken(normalizedEmail, input.token)) {
+      return {
+        ok: false,
+        error:
+          "Tautan reset password tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
+      };
+    }
   }
 
   const supabase = await createClient();
@@ -356,6 +408,29 @@ export async function createAppointmentAction(
       visit_purpose: parsed.data.visitPurpose,
     })
     .eq("id", data.id);
+
+  if (isSmtpConfigured() && parsed.data.studentEmail) {
+    try {
+      const { data: doc } = await supabase
+        .from("doctors")
+        .select("name, specialization, clinic_location")
+        .eq("id", input.doctorId)
+        .maybeSingle();
+
+      await sendBookingConfirmationEmail({
+        to: parsed.data.studentEmail,
+        studentName: parsed.data.studentName,
+        bookingCode: data.booking_code,
+        doctorName: doc?.name ?? "Dokter Klinik",
+        specialization: doc?.specialization ?? "General Practice",
+        dateLabel: formatShortDate(input.appointmentDate),
+        timeSlot: input.timeSlot.trim(),
+        clinicLocation: doc?.clinic_location ?? "Campus Clinic",
+      });
+    } catch {
+      // Do not fail confirmed booking if optional notification email errors
+    }
+  }
 
   revalidatePath("/");
   revalidatePath("/appointments");

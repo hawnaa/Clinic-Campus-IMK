@@ -10,7 +10,10 @@ export function ForgotPasswordClient() {
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [sentEmail, setSentEmail] = useState<string | null>(null);
+  const [sentState, setSentState] = useState<{
+    email: string;
+    mode: "smtp" | "demo";
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const emailError = useMemo(() => {
@@ -37,7 +40,7 @@ export function ForgotPasswordClient() {
       return;
     }
 
-    setSentEmail(res.email);
+    setSentState({ email: res.email, mode: res.mode });
   };
 
   return (
@@ -69,7 +72,7 @@ export function ForgotPasswordClient() {
           </div>
         ) : null}
 
-        {sentEmail ? (
+        {sentState ? (
           <div
             role="status"
             className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-3"
@@ -81,25 +84,28 @@ export function ForgotPasswordClient() {
                   Tautan reset password telah dikirim ke email kampus Anda.
                 </p>
                 <p className="text-emerald-800 break-all">
-                  Periksa kotak masuk <span className="font-semibold">{sentEmail}</span>{" "}
-                  lalu klik tautan untuk membuat password baru.
+                  Periksa kotak masuk (atau folder Junk/Spam) pada{" "}
+                  <span className="font-semibold">{sentState.email}</span> lalu
+                  klik tautan untuk membuat password baru.
                 </p>
               </div>
             </div>
 
-            <div className="pt-1 border-t border-emerald-200/80 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" />
-                Pratinjau Tautan Email (Demo)
-              </p>
-              <Link
-                href={`/reset-password?email=${encodeURIComponent(sentEmail)}`}
-                className="w-full min-h-[44px] px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-[0.98]"
-              >
-                <span>Buka Tautan Reset Password</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+            {sentState.mode === "demo" ? (
+              <div className="pt-1 border-t border-emerald-200/80 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" />
+                  Pratinjau Tautan Email (SMTP Belum Diisi)
+                </p>
+                <Link
+                  href={`/reset-password?email=${encodeURIComponent(sentState.email)}`}
+                  className="w-full min-h-[44px] px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-[0.98]"
+                >
+                  <span>Buka Tautan Reset Password</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -117,7 +123,7 @@ export function ForgotPasswordClient() {
             onChange={(e) => {
               setEmail(e.target.value);
               setTouched(true);
-              if (sentEmail) setSentEmail(null);
+              if (sentState) setSentState(null);
             }}
             onBlur={() => setTouched(true)}
             placeholder="nama@student.gunadarma.ac.id"
